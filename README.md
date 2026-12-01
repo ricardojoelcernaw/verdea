@@ -2,6 +2,8 @@
 
 Proyecto final · Lenguajes de Programación (100000SI68) · UTP 2026-2
 
+**App en línea:** <https://verdea-gz5g.onrender.com>
+
 Verdea ayuda a quien cultiva en casa (balcones, azoteas, ventanas) a decidir **qué plantas
 pueden compartir maceta**, **cuándo regar** y **cuándo cosechar**. Combina tres paradigmas:
 
