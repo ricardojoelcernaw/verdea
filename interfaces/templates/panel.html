@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}Panel{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <p class="sobre">Hoy, {{ p.hoy | fecha }}</p>
+  <h1>Tu huerto en casa</h1>
+  <p class="bajada">Qué regar hoy, qué está por cosecharse y qué plantas no deberían compartir maceta.</p>
+</section>
+
+<section class="cifras">
+  <div class="cifra"><span>{{ p.total_plantas }}</span>plantas</div>
+  <div class="cifra"><span>{{ p.total_contenedores }}</span>contenedores</div>
+  <div class="cifra"><span>{{ p.litros_hoy }} L</span>de agua hoy</div>
+  <div class="cifra {{ 'alerta' if p.problemas }}"><span>{{ p.problemas }}</span>conflictos</div>
+</section>
+
+<div class="columnas">
+  <section class="tarjeta">
+    <h2>Riegos de hoy</h2>
+    {% if p.tareas_hoy %}
+      <ul class="lista">
+      {% for t in p.tareas_hoy %}
+        <li>
+          <span class="ico">{{ '🧺' if t.tipo == 'cosecha' else '💧' }}</span>
+          <div><strong>{{ t.siembra.especie.nombre }}</strong> × {{ t.siembra.cultivo.cantidad }}
+            <small>{{ t.siembra.contenedor.nombre }}</small></div>
+          <span class="dato">{{ 'cosechar' if t.tipo == 'cosecha' else t.litros ~ ' L' }}</span>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vacio">Hoy no toca regar nada. 🌤️</p>
+    {% endif %}
+  </section>
+
+  <section class="tarjeta">
+    <h2>Próximas cosechas</h2>
+    {% if p.proximas %}
+      <ul class="lista">
+      {% for s, dias, avance in p.proximas %}
+        <li>
+          <span class="ico">{{ s.especie.icono }}</span>
+          <div><strong>{{ s.especie.nombre }}</strong>
+            <small>{{ s.contenedor.nombre }}</small>
+            <div class="barra-progreso"><i style="width: {{ (avance * 100) | round | int }}%"></i></div>
+          </div>
+          <span class="dato">{{ 'hoy' if dias == 0 else 'en ' ~ dias ~ ' d' }}</span>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vacio">Aún no hay siembras. <a href="{{ url_for('web.cultivos') }}">Registra la primera</a>.</p>
+    {% endif %}
+    {% if p.listas %}
+      <p class="nota">🧺 Listas para cosechar: {% for s in p.listas %}{{ s.especie.nombre }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

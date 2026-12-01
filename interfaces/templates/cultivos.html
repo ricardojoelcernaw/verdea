@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Cultivos{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <h1>Cultivos</h1>
+  <p class="bajada">Registra cada siembra. Antes de guardarla, el motor lógico revisa si choca con las plantas vecinas o con la luz del contenedor.</p>
+</section>
+
+<div class="columnas formulario-lateral">
+  <section class="tarjeta">
+    <h2>Nueva siembra</h2>
+    {% if contenedores %}
+    <form method="post" class="form">
+      <label>Especie
+        <select name="especie" required>
+          {% for e in especies %}
+            <option value="{{ e.clave }}" {{ 'selected' if form.get('especie') == e.clave }}>{{ e.icono }} {{ e.nombre }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Contenedor
+        <select name="contenedor" required>
+          {% for c in contenedores %}
+            <option value="{{ c.id }}" {{ 'selected' if form.get('contenedor') == c.id | string }}>
+              {{ c.nombre }} ({{ c.espacio_libre(ocupacion[c.id]) }} libres)</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Fecha de siembra
+        <input type="date" name="fecha" required value="{{ form.get('fecha', hoy.isoformat()) }}">
+      </label>
+      <label>Cantidad de plantas
+        <input type="number" name="cantidad" min="1" required value="{{ form.get('cantidad', 1) }}">
+      </label>
+      <label>Notas (opcional)
+        <input name="notas" maxlength="200" value="{{ form.get('notas', '') }}" placeholder="Ej.: semillas del mercado">
+      </label>
+      <button>Registrar siembra</button>
+    </form>
+    {% else %}
+      <p class="vacio">Primero <a href="{{ url_for('web.contenedores') }}">crea un contenedor</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="tarjeta">
+    <h2>Sembrado actualmente</h2>
+    {% if siembras %}
+    <table>
+      <thead><tr><th>Especie</th><th>Contenedor</th><th>Sembrado</th><th>Cant.</th><th></th></tr></thead>
+      <tbody>
+      {% for s in siembras %}
+        <tr>
+          <td>{{ s.especie.icono }} {{ s.especie.nombre }}<small class="tipo">{{ s.especie.tipo }}</small></td>
+          <td>{{ s.contenedor.nombre }}</td>
+          <td>{{ s.cultivo.fecha_siembra | fecha }}</td>
+          <td>{{ s.cultivo.cantidad }}</td>
+          <td>
+            <form method="post" action="{{ url_for('web.eliminar_cultivo', cultivo_id=s.cultivo.id) }}">
+              <button class="enlace peligro">Quitar</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="vacio">No hay siembras registradas.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

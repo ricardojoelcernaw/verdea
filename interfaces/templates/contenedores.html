@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}Contenedores{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <h1>Contenedores</h1>
+  <p class="bajada">Macetas, jardineras o bancales. El tipo cambia cada cuánto se seca la tierra y la luz decide qué puede crecer ahí.</p>
+</section>
+
+<div class="columnas formulario-lateral">
+  <section class="tarjeta">
+    <h2>Nuevo contenedor</h2>
+    <form method="post" class="form">
+      <label>Nombre
+        <input name="nombre" required minlength="2" maxlength="40" value="{{ form.get('nombre', '') }}" placeholder="Ej.: Maceta del balcón">
+      </label>
+      <label>Tipo
+        <select name="tipo">
+          {% for clave, clase in tipos_contenedor.items() %}
+            <option value="{{ clave }}" {{ 'selected' if form.get('tipo') == clave }}>{{ clase.etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Luz que recibe
+        <select name="luz">
+          {% for nivel in niveles_luz %}
+            <option value="{{ nivel }}" {{ 'selected' if form.get('luz') == nivel }}>{{ nivel | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Capacidad (plantas)
+        <input name="capacidad" type="number" min="1" max="60" required value="{{ form.get('capacidad', 4) }}">
+      </label>
+      <button>Crear contenedor</button>
+    </form>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Tus contenedores</h2>
+    {% if contenedores %}
+    <table>
+      <thead><tr><th>Nombre</th><th>Tipo</th><th>Luz</th><th>Ocupación</th><th></th></tr></thead>
+      <tbody>
+      {% for c in contenedores %}
+        {% set usado = ocupacion[c.id] %}
+        <tr>
+          <td><a href="{{ url_for('web.compatibilidad', contenedor=c.id) }}">{{ c.nombre }}</a></td>
+          <td>{{ c.etiqueta }}</td>
+          <td><span class="chip luz-{{ c.luz }}">{{ c.luz }}</span></td>
+          <td>{{ usado }} / {{ c.capacidad }}
+            <div class="barra-progreso"><i style="width: {{ (usado / c.capacidad * 100) | round | int }}%"></i></div></td>
+          <td>
+            <form method="post" action="{{ url_for('web.eliminar_contenedor', contenedor_id=c.id) }}"
+                  onsubmit="return confirm('¿Eliminar este contenedor y todos sus cultivos?')">
+              <button class="enlace peligro">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="vacio">Todavía no tienes contenedores.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Compatibilidad{% endblock %}
+{% macro nombre(clave) %}{{ catalogo[clave].icono }} {{ catalogo[clave].nombre }}{% endmacro %}
+{% block contenido %}
+<section class="encabezado">
+  <h1>Compatibilidad</h1>
+  <p class="bajada">Resultados deducidos por el motor lógico a partir de hechos (qué plantas se ayudan o se perjudican) y reglas.</p>
+</section>
+
+<div class="columnas">
+  <section class="tarjeta">
+    <h2>Analizar un contenedor</h2>
+    {% if contenedores %}
+    <form method="get" class="form en-linea">
+      <select name="contenedor" onchange="this.form.submit()">
+        {% for c in contenedores %}
+          <option value="{{ c.id }}" {{ 'selected' if c.id == seleccionado }}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button>Ver</button></noscript>
+    </form>
+    {% endif %}
+
+    {% if analisis %}
+      <p class="nota">Luz: <span class="chip luz-{{ analisis.contenedor.luz }}">{{ analisis.contenedor.luz }}</span>
+        · Plantas: {% for e in analisis.especies %}{{ nombre(e) }}{{ ', ' if not loop.last }}{% else %}ninguna{% endfor %}</p>
+
+      <h3>✅ Se ayudan</h3>
+      {% for a, b in analisis.beneficios %}<p class="par bueno">{{ nombre(a) }} + {{ nombre(b) }}</p>
+      {% else %}<p class="vacio">Sin asociaciones favorables.</p>{% endfor %}
+
+      <h3>⚠️ Conflictos</h3>
+      {% for a, b in analisis.problemas %}<p class="par malo">{{ nombre(a) }} ✕ {{ nombre(b) }} — sepáralas</p>
+      {% else %}<p class="vacio">Ningún conflicto. 👍</p>{% endfor %}
+      {% for e in analisis.luz_inadecuada %}<p class="par malo">{{ nombre(e) }} no tolera esta luz</p>{% endfor %}
+
+      <h3>🌱 Podrías sembrar aquí</h3>
+      {% if analisis.recomendadas %}
+        <p>{% for e in analisis.recomendadas %}<span class="chip">{{ nombre(e) }}</span> {% endfor %}</p>
+      {% else %}<p class="vacio">No hay recomendaciones para esta combinación.</p>{% endif %}
+    {% elif not contenedores %}
+      <p class="vacio">Crea un contenedor para analizarlo.</p>
+    {% endif %}
+  </section>
+
+  <section class="tarjeta">
+    <h2>Comparar dos especies</h2>
+    <form method="get" class="form en-linea">
+      {% if seleccionado %}<input type="hidden" name="contenedor" value="{{ seleccionado }}">{% endif %}
+      {% for campo, defecto in (('a', 'tomate'), ('b', 'albahaca')) %}
+        <select name="{{ campo }}">
+          {% for e in especies %}
+            <option value="{{ e.clave }}" {{ 'selected' if args.get(campo, defecto) == e.clave }}>{{ e.nombre }}</option>
+          {% endfor %}
+        </select>
+      {% endfor %}
+      <button>Comparar</button>
+    </form>
+    {% if comparacion %}
+      {% set v = comparacion.veredicto %}
+      <div class="veredicto {{ v }}">
+        <strong>{{ nombre(comparacion.a) }} y {{ nombre(comparacion.b) }}</strong>
+        <p>{% if v == 'compatible' %}Son compañeras: plantarlas juntas las beneficia.
+           {% elif v == 'conflicto' %}Se perjudican: mejor en contenedores distintos.
+           {% else %}No hay una relación conocida: pueden convivir.{% endif %}</p>
+        {% if comparacion.misma_familia %}<p class="nota">Son de la misma familia ({{ catalogo[comparacion.a].familia }}): comparten plagas, conviene rotarlas.</p>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Calendario{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <h1>Calendario de cuidados</h1>
+  <p class="bajada">Riegos calculados según especie, tipo de contenedor y estación (en verano limeño la tierra se seca antes).</p>
+</section>
+
+<form method="get" class="form en-linea">
+  <label>Mostrar los próximos
+    <select name="dias" onchange="this.form.submit()">
+      {% for d in (7, 14, 30) %}<option value="{{ d }}" {{ 'selected' if c.dias == d }}>{{ d }} días</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button>Ver</button></noscript>
+  <span class="nota">Agua total del periodo: <strong>{{ c.litros }} L</strong></span>
+</form>
+
+{% for fecha, tareas in c.agenda %}
+  <section class="dia {{ 'hoy' if fecha == c.desde }}">
+    <h3>{{ 'Hoy' if fecha == c.desde else fecha | fecha }}</h3>
+    <ul class="lista">
+    {% for t in tareas %}
+      <li class="{{ t.tipo }}">
+        <span class="ico">{{ '🧺' if t.tipo == 'cosecha' else '💧' }}</span>
+        <div><strong>{{ 'Cosechar' if t.tipo == 'cosecha' else 'Regar' }} {{ t.siembra.especie.nombre | lower }}</strong>
+          <small>{{ t.siembra.contenedor.nombre }} · {{ t.siembra.especie.consejo() }}</small></div>
+        <span class="dato">{{ t.litros ~ ' L' if t.tipo == 'riego' else '' }}</span>
+      </li>
+    {% endfor %}
+    </ul>
+  </section>
+{% else %}
+  <p class="vacio tarjeta">No hay tareas en este periodo.</p>
+{% endfor %}
+{% endblock %}

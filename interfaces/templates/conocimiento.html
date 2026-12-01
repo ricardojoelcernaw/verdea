@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Reglas{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <h1>Base de conocimiento</h1>
+  <p class="bajada">El motor lógico de Verdea trabaja como Prolog: {{ total_hechos }} hechos + {{ reglas | length }} reglas. Cada respuesta de la app se deduce de aquí por unificación y encadenamiento hacia atrás.</p>
+</section>
+
+<div class="columnas">
+  <section class="tarjeta">
+    <h2>Reglas</h2>
+    <pre class="codigo">{% for r in reglas %}{{ r }}
+{% endfor %}</pre>
+    <p class="nota"><code>no(...)</code> es negación como fallo: se cumple si la meta no se puede demostrar.
+      Los hechos <code>en(C, X)</code> y <code>luz(C, L)</code> se generan a partir de tu huerto.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Consultar una especie</h2>
+    <form method="get" class="form en-linea">
+      <select name="especie" onchange="this.form.submit()">
+        {% for e in especies %}<option value="{{ e.clave }}" {{ 'selected' if e.clave == especie }}>{{ e.nombre }}</option>{% endfor %}
+      </select>
+      <noscript><button>Consultar</button></noscript>
+    </form>
+    {% set e = catalogo[especie] %}
+    <p class="nota">{{ e.icono }} <strong>{{ e.nombre }}</strong> · {{ e.tipo }} · familia {{ e.familia }} ·
+      cosecha a los {{ e.dias_cosecha }} días · luz: {{ e.luz | join(', ') }}</p>
+    <pre class="codigo">?- compatible({{ especie }}, Y).
+{% for y in relaciones.amigas %}Y = {{ y }} ;
+{% else %}false.
+{% endfor %}
+?- conflicto({{ especie }}, Y).
+{% for y in relaciones.evitar %}Y = {{ y }} ;
+{% else %}false.
+{% endfor %}</pre>
+  </section>
+</div>
+{% endblock %}
