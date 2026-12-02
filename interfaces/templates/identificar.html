@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import foto, puntaje with context %}
+{% block titulo %}Identificar{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <p class="sobretitulo">Identificar</p>
+  <h1>¿Qué planta es esta?</h1>
+  <p class="bajada">Responde lo que sepas; deja en «No lo sé» lo que no. El motor lógico busca las especies cuyos hechos
+    <code>rasgo(Especie, Atributo, Valor)</code> coinciden con tu descripción y las ordena por coincidencia.</p>
+</section>
+
+<div class="columnas formulario-lateral">
+  <form class="tarjeta form" method="get">
+    {% for atributo, (pregunta, opciones) in rasgos.items() %}
+      <fieldset class="opciones">
+        <legend>{{ pregunta }}</legend>
+        <label class="opcion"><input type="radio" name="{{ atributo }}" value="" {{ 'checked' if not respuestas[atributo] }}> No lo sé</label>
+        {% for valor, texto in opciones.items() %}
+          <label class="opcion"><input type="radio" name="{{ atributo }}" value="{{ valor }}" {{ 'checked' if respuestas[atributo] == valor }}> {{ texto }}</label>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+    <div class="acciones">
+      <button class="boton">Identificar</button>
+      <a class="enlace-flecha" href="{{ url_for('web.identificar') }}">Limpiar</a>
+    </div>
+  </form>
+
+  <section>
+    {% if resultados is none %}
+      <div class="tarjeta vacio-grande">
+        <span aria-hidden="true">🔎</span>
+        <h2>Describe la planta para ver resultados</h2>
+        <p>Con dos o tres características suele bastar. Si tienes dudas, empieza por la parte que se come.</p>
+      </div>
+    {% elif resultados %}
+      <h2>{{ resultados | length }} posibles especies</h2>
+      <ol class="resultados">
+        {% for r in resultados %}
+          {% set e = catalogo[r.clave] %}
+          <li class="resultado {{ 'mejor' if loop.first }}">
+            {{ foto(e) }}
+            <div class="resultado-texto">
+              <h3><a href="{{ url_for('web.especie', clave=e.clave) }}">{{ e.nombre }}</a></h3>
+              <em>{{ fichas[e.clave].cientifico }}</em> · <small>{{ e.familia }}</small>
+              {{ puntaje(r.puntaje) }}
+              <p class="chips">
+                {% for atributo, valor in elegidos.items() %}
+                  {% set ok = fichas[e.clave].rasgos[atributo] == valor %}
+                  <span class="chip {{ 'chip-ok' if ok else 'chip-no' }}">{{ '✓' if ok else '✕' }} {{ etiqueta_rasgo(atributo, valor) }}</span>
+                {% endfor %}
+              </p>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+      <p class="nota">Consulta equivalente: <code>?- {% for a, v in elegidos.items() %}rasgo(E, {{ a }}, {{ v }}){{ ', ' if not loop.last }}{% endfor %}.</code>
+        Verdea muestra también coincidencias parciales.</p>
+    {% else %}
+      <div class="tarjeta vacio-grande">
+        <span aria-hidden="true">🤔</span>
+        <h2>Ninguna especie coincide</h2>
+        <p>Prueba a quitar alguna característica.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

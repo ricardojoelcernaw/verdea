@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tarjeta_especie with context %}
+{% block titulo %}Familias{% endblock %}
+{% block portada %}
+<section class="franja">
+  <div class="franja-interior">
+    <h1>Familias del <span class="resaltado">huerto urbano</span></h1>
+    <p class="bajada">Rotar familias entre temporadas evita que se acumulen las plagas y enfermedades que comparten.</p>
+  </div>
+  <nav class="pestanas" aria-label="Vista">
+    <a class="activa" href="{{ url_for('web.familias') }}">Familias</a>
+    <a href="{{ url_for('web.especies') }}">Especies</a>
+    <a href="{{ url_for('web.plagas') }}">Plagas</a>
+  </nav>
+</section>
+{% endblock %}
+{% block contenido %}
+{% for familia, miembros in familias %}
+  <section class="grupo-familia" id="{{ familia }}">
+    <div class="cabeza-bloque">
+      <h2>{{ familia | capitalize }} <small>{{ miembros | length }} {{ 'especie' if miembros | length == 1 else 'especies' }}</small></h2>
+      <a class="enlace-flecha" href="{{ url_for('web.especies', familia=familia) }}">Ver en el buscador ›</a>
+    </div>
+    <div class="rejilla-especies">{% for e in miembros %}{{ tarjeta_especie(e) }}{% endfor %}</div>
+  </section>
+{% endfor %}
+{% endblock %}

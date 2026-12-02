@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import puntaje, nombre with context %}
+{% block titulo %}Plagas y enfermedades{% endblock %}
+{% block portada %}
+<section class="franja">
+  <div class="franja-interior">
+    <h1>Plagas y <span class="resaltado">enfermedades</span></h1>
+    <p class="bajada">Diagnostica un problema a partir de los síntomas y aprende a tratarlo sin químicos agresivos.</p>
+  </div>
+  <nav class="pestanas" aria-label="Vista">
+    <a href="{{ url_for('web.familias') }}">Familias</a>
+    <a href="{{ url_for('web.especies') }}">Especies</a>
+    <a class="activa" href="{{ url_for('web.plagas') }}">Plagas</a>
+  </nav>
+</section>
+{% endblock %}
+{% block contenido %}
+<div class="columnas formulario-lateral" id="diagnostico">
+  <form class="tarjeta form" method="get" action="{{ url_for('web.plagas') }}#diagnostico">
+    <h2>Diagnosticar</h2>
+    <label>¿Qué planta está afectada?
+      <select name="especie">
+        <option value="">No lo sé / varias</option>
+        {% for e in especies %}<option value="{{ e.clave }}" {{ 'selected' if especie_sel == e.clave }}>{{ e.nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset class="opciones">
+      <legend>¿Qué síntomas ves?</legend>
+      {% for clave, texto in sintomas.items() %}
+        <label class="opcion"><input type="checkbox" name="s" value="{{ clave }}" {{ 'checked' if clave in elegidos }}> {{ texto }}</label>
+      {% endfor %}
+    </fieldset>
+    <div class="acciones">
+      <button class="boton">Diagnosticar</button>
+      <a class="enlace-flecha" href="{{ url_for('web.plagas') }}">Limpiar</a>
+    </div>
+  </form>
+
+  <section>
+    {% if resultados is none %}
+      <div class="tarjeta vacio-grande">
+        <span aria-hidden="true">🩺</span>
+        <h2>Marca los síntomas para obtener un diagnóstico</h2>
+        <p>Cuantos más síntomas marques, más preciso será el resultado. Si eliges la planta, Verdea descarta las plagas que no la atacan.</p>
+      </div>
+    {% elif resultados %}
+      <h2>Diagnóstico probable</h2>
+      <ol class="resultados">
+        {% for r in resultados %}
+          {% set p = plagas[r.clave] %}
+          <li class="resultado {{ 'mejor' if loop.first }}">
+            <div class="foto foto-plaga" aria-hidden="true"><span>{{ p.icono }}</span></div>
+            <div class="resultado-texto">
+              <h3><a href="{{ url_for('web.plaga', clave=p.clave) }}">{{ p.nombre }}</a></h3>
+              <em>{{ p.cientifico }}</em> · <small>{{ tipos_plaga[p.tipo] }}</small>
+              {{ puntaje(r.puntaje) }}
+              {% if loop.first %}<p><strong>Qué hacer:</strong> {{ p.tratamiento[0] }}</p>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+      <p class="nota">Puntaje = coeficiente de Dice entre tus síntomas y los hechos <code>sintoma(Plaga, S)</code>.</p>
+    {% else %}
+      <div class="tarjeta vacio-grande">
+        <span aria-hidden="true">🤔</span>
+        <h2>Sin coincidencias</h2>
+        <p>Ninguna plaga del catálogo que afecte a esa planta presenta esos síntomas.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="separada">
+  <div class="cabeza-bloque">
+    <h2 class="titulo-seccion">Catálogo ({{ lista | length }})</h2>
+    <nav class="filtro-chips" aria-label="Filtrar por tipo">
+      <a class="{{ 'activo' if not tipo }}" href="{{ url_for('web.plagas') }}">Todas</a>
+      {% for clave, texto in tipos_plaga.items() %}
+        <a class="{{ 'activo' if tipo == clave }}" href="{{ url_for('web.plagas', tipo=clave) }}">{{ texto }}s</a>
+      {% endfor %}
+    </nav>
+  </div>
+  <div class="rejilla-plagas">
+    {% for p in lista %}
+      <a class="tarjeta-plaga" href="{{ url_for('web.plaga', clave=p.clave) }}">
+        <span class="tarjeta-plaga-icono" aria-hidden="true">{{ p.icono }}</span>
+        <strong>{{ p.nombre }}</strong>
+        <em>{{ p.cientifico }}</em>
+        <small>{{ tipos_plaga[p.tipo] }} · afecta a {{ p.afecta | length }} especies</small>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

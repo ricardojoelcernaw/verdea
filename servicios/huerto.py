@@ -11,8 +11,13 @@ from logica.base_huerto import con_huerto, construir_base
 from logica.motor import Var
 from modelos.contenedor import Contenedor, crear_contenedor
 from modelos.cultivo import Cultivo
+from modelos.observacion import TIPOS_OBSERVACION, Observacion
 from servicios import calendario as cal
+from servicios import diario
+from servicios import explorador as ex
 from servicios.catalogo import ANTAGONISTAS, CATALOGO, COMPANERAS
+from servicios.fichas import FICHAS, RASGOS
+from servicios.plagas import PLAGAS, SINTOMAS
 from servicios.repositorio import Repositorio
 
 
@@ -35,7 +40,9 @@ class GestorHuerto:
         self.repo = repo
         self.hoy = hoy
         self.catalogo = CATALOGO
-        self.base = construir_base(CATALOGO, COMPANERAS, ANTAGONISTAS)
+        self.fichas = FICHAS
+        self.plagas = PLAGAS
+        self.base = construir_base(CATALOGO, COMPANERAS, ANTAGONISTAS, FICHAS, PLAGAS)
 
     # --- Contenedores ----------------------------------------------------
     def contenedores(self) -> list[Contenedor]:
@@ -141,7 +148,17 @@ class GestorHuerto:
             "problemas": _pares_unicos(base.consultar("problema", contenedor.id, X, Y), "X", "Y"),
             "luz_inadecuada": [r["X"] for r in base.consultar("luz_inadecuada", contenedor.id, X)],
             "recomendadas": sorted(r["Z"] for r in base.consultar("recomendada", contenedor.id, Z)),
+            "vulnerables": self._vulnerables(base, contenedor.id),
         }
+
+    @staticmethod
+    def _vulnerables(base, contenedor_id: int) -> list[tuple[str, str, list[str]]]:
+        """[(especie, plaga, [plantas que la protegerían])] según la regla vulnerable/5."""
+        X, P, Y = Var("X"), Var("P"), Var("Y")
+        agrupado: dict[tuple[str, str], set[str]] = {}
+        for r in base.consultar("vulnerable", contenedor_id, X, P, Y):
+            agrupado.setdefault((r["X"], r["P"]), set()).add(r["Y"])
+        return [(x, p, sorted(ys)) for (x, p), ys in sorted(agrupado.items())]
 
     def comparar(self, a: str, b: str) -> dict:
         if a not in self.catalogo or b not in self.catalogo:
@@ -162,6 +179,125 @@ class GestorHuerto:
         return {
             "amigas": sorted(r["Y"] for r in self.base.consultar("compatible", especie, Y)),
             "evitar": sorted(r["Y"] for r in self.base.consultar("conflicto", especie, Y)),
+        }
+
+    # --- Explorar, identificar y diagnosticar -----------------------------
+    def explorar(self, texto: str = "", tipo: str = "", luz: str = "", familia: str = "", orden: str = "nombre"):
+        return ex.buscar_especies(self.catalogo.values(), self.fichas, texto, tipo, luz, familia, orden)
+
+    def familias(self) -> list[tuple[str, list]]:
+        return ex.agrupar_por_familia(self.catalogo.values())
+
+    def identificar(self, respuestas: dict[str, str]) -> list[ex.Resultado]:
+        """Ranking de especies según los rasgos elegidos (consulta rasgo/3)."""
+        elegidos = {a: v for a, v in respuestas.items() if a in RASGOS and v in RASGOS[a][1]}
+        if not elegidos:
+            raise ErrorValidacion("Marca al menos una característica de la planta.")
+        E = Var("E")
+        conjuntos = [{r["E"] for r in self.base.consultar("rasgo", E, a, v)} for a, v in elegidos.items()]
+        return ex.ranking(ex.contar_coincidencias(conjuntos), lambda _, n: n / len(elegidos))
+
+    def diagnosticar(self, sintomas: list[str], especie: str = "") -> list[ex.Resultado]:
+        """Ranking de plagas según síntomas (consulta sintoma/2 y afecta/2)."""
+        sintomas = sorted(set(sintomas))
+        if not sintomas:
+            raise ErrorValidacion("Marca al menos un síntoma.")
+        if not set(sintomas) <= SINTOMAS.keys():
+            raise ErrorValidacion("Hay un síntoma desconocido.")
+        if especie and especie not in self.catalogo:
+            raise ErrorValidacion("Elige una especie del catálogo.")
+        P = Var("P")
+        conjuntos = [{r["P"] for r in self.base.consultar("sintoma", P, s)} for s in sintomas]
+        conteo = ex.contar_coincidencias(conjuntos)
+        if especie:
+            conteo = Counter({p: n for p, n in conteo.items() if self.base.existe("afecta", p, especie)})
+        # Coeficiente de Dice: premia coincidir con los síntomas elegidos y con los propios de la plaga.
+        return ex.ranking(conteo, lambda p, n: 2 * n / (len(sintomas) + len(self.plagas[p].sintomas)))
+
+    def ficha(self, clave: str) -> dict:
+        if clave not in self.catalogo:
+            raise ErrorValidacion("Esa especie no está en el catálogo.")
+        P, Y = Var("P"), Var("Y")
+        aliadas: dict[str, set[str]] = {}
+        for r in self.base.consultar("aliada_contra", clave, P, Y):
+            aliadas.setdefault(r["P"], set()).add(r["Y"])
+        return {
+            "especie": self.catalogo[clave],
+            "ficha": self.fichas[clave],
+            "relaciones": self.companeras_de(clave),
+            "plagas": sorted(r["P"] for r in self.base.consultar("afecta", P, clave)),
+            "aliadas": {p: sorted(ys) for p, ys in aliadas.items()},
+            "parecidas": ex.parecidas(clave, self.fichas),
+            "siembras": [s for s in self.siembras() if s.especie.clave == clave],
+            "observaciones": diario.filtrar(self.observaciones(), especie=clave)[:5],
+        }
+
+    def ficha_plaga(self, clave: str) -> dict:
+        if clave not in self.plagas:
+            raise ErrorValidacion("Esa plaga no está en el catálogo.")
+        plaga = self.plagas[clave]
+        return {
+            "plaga": plaga,
+            "en_riesgo": [s for s in self.siembras() if s.especie.clave in plaga.afecta],
+            "observaciones": [o for o in self.observaciones() if o.plaga == clave][:5],
+        }
+
+    # --- Diario de observaciones -------------------------------------------
+    def observaciones(self) -> list[Observacion]:
+        return self.repo.listar_observaciones()
+
+    def registrar_observacion(self, fecha: str, especie: str, tipo: str, nota: str,
+                              gramos=0, plaga: str = "", contenedor_id=None) -> Observacion:
+        if especie not in self.catalogo:
+            raise ErrorValidacion("Elige una especie del catálogo.")
+        if tipo not in TIPOS_OBSERVACION:
+            raise ErrorValidacion("Elige un tipo de observación válido.")
+        try:
+            fecha_obs = date.fromisoformat(fecha)
+        except (TypeError, ValueError):
+            raise ErrorValidacion("La fecha no es válida (usa AAAA-MM-DD).") from None
+        hoy = self.hoy()
+        if fecha_obs > hoy:
+            raise ErrorValidacion("No puedes registrar observaciones en el futuro.")
+        if fecha_obs < hoy - timedelta(days=730):
+            raise ErrorValidacion("La observación es de hace más de dos años.")
+        nota = " ".join((nota or "").split())
+        if not 3 <= len(nota) <= 300:
+            raise ErrorValidacion("La nota debe tener entre 3 y 300 caracteres.")
+        try:
+            gramos = int(gramos or 0)
+        except (TypeError, ValueError):
+            raise ErrorValidacion("Los gramos deben ser un número entero.") from None
+        if tipo == "cosecha" and not 1 <= gramos <= 20000:
+            raise ErrorValidacion("Indica cuántos gramos cosechaste (entre 1 y 20 000).")
+        gramos = gramos if tipo == "cosecha" else 0
+        plaga = (plaga or None) if tipo == "plaga" else None
+        if plaga is not None and plaga not in self.plagas:
+            raise ErrorValidacion("Elige una plaga del catálogo.")
+        if contenedor_id in (None, ""):
+            contenedor_id = None
+        else:
+            try:
+                contenedor_id = int(contenedor_id)
+            except (TypeError, ValueError):
+                raise ErrorValidacion("El contenedor no existe.") from None
+            self.contenedor(contenedor_id)
+        obs = Observacion(None, fecha_obs, especie, tipo, nota, gramos, plaga, contenedor_id)
+        return replace(obs, id=self.repo.guardar_observacion(obs))
+
+    def eliminar_observacion(self, observacion_id: int) -> None:
+        if not self.repo.eliminar_observacion(observacion_id):
+            raise ErrorValidacion("La observación no existe.")
+
+    def diario(self, especie: str = "", tipo: str = "") -> dict:
+        todas = self.observaciones()
+        filtradas = diario.filtrar(todas, especie, tipo)
+        return {
+            "meses": diario.por_mes(filtradas),
+            "total": len(filtradas),
+            "por_tipo": diario.conteo_por_tipo(todas),
+            "cosechas": diario.cosecha_por_especie(todas),
+            "gramos": diario.gramos_totales(todas),
         }
 
     # --- Calendario y panel -----------------------------------------------
@@ -189,4 +325,21 @@ class GestorHuerto:
                          for s in cal.proximas_cosechas(siembras, hoy)],
             "listas": [s for s in siembras if cal.dias_restantes(s, hoy) < 0],
             "problemas": problemas,
+            "observaciones": self.observaciones()[:4],
+        }
+
+    def inicio(self) -> dict:
+        hoy = self.hoy()
+        observaciones = self.observaciones()
+        return {
+            "hoy": hoy,
+            "total_especies": len(self.catalogo),
+            "total_familias": len(self.familias()),
+            "total_plagas": len(self.plagas),
+            "total_hechos": self.base.total_hechos(),
+            "total_reglas": len(self.base.reglas()),
+            "este_mes": sorted(ex.para_sembrar_en(self.fichas, hoy.month), key=lambda c: self.catalogo[c].nombre),
+            "familias": self.familias(),
+            "observaciones": observaciones[:6],
+            "total_observaciones": len(observaciones),
         }

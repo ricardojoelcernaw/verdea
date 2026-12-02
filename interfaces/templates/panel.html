@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_macros.html" import observacion with context %}
 {% block titulo %}Panel{% endblock %}
 {% block contenido %}
 <section class="encabezado">
-  <p class="sobre">Hoy, {{ p.hoy | fecha }}</p>
+  <p class="sobretitulo">Hoy, {{ p.hoy | fecha }}</p>
   <h1>Tu huerto en casa</h1>
   <p class="bajada">Qué regar hoy, qué está por cosecharse y qué plantas no deberían compartir maceta.</p>
 </section>
@@ -39,7 +40,7 @@
       <ul class="lista">
       {% for s, dias, avance in p.proximas %}
         <li>
-          <span class="ico">{{ s.especie.icono }}</span>
+          <span class="ico">{{ fichas[s.especie.clave].emoji }}</span>
           <div><strong>{{ s.especie.nombre }}</strong>
             <small>{{ s.contenedor.nombre }}</small>
             <div class="barra-progreso"><i style="width: {{ (avance * 100) | round | int }}%"></i></div>
@@ -56,4 +57,14 @@
     {% endif %}
   </section>
 </div>
+
+<section class="separada">
+  <div class="cabeza-bloque">
+    <h2 class="titulo-seccion">Últimas observaciones</h2>
+    <a class="enlace-flecha" href="{{ url_for('web.diario') }}">Abrir el diario ›</a>
+  </div>
+  <div class="rejilla-observaciones">
+    {% for o in p.observaciones %}{{ observacion(o) }}{% else %}<p class="vacio">Aún no registras observaciones.</p>{% endfor %}
+  </div>
+</section>
 {% endblock %}

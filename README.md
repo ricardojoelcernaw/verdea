@@ -4,13 +4,15 @@ Proyecto final · Lenguajes de Programación (100000SI68) · UTP 2026-2
 
 **App en línea:** <https://verdea-gz5g.onrender.com>
 
-Verdea ayuda a quien cultiva en casa (balcones, azoteas, ventanas) a decidir **qué plantas
-pueden compartir maceta**, **cuándo regar** y **cuándo cosechar**. Combina tres paradigmas:
+Verdea ayuda a quien cultiva en casa (balcones, azoteas, ventanas) a **identificar plantas**,
+**diagnosticar plagas**, decidir **qué plantas pueden compartir maceta**, **cuándo regar** y
+**cuándo cosechar**, y llevar un **diario de observaciones**. La experiencia de explorar e
+identificar se inspira en portales de ciencia ciudadana como Pl@ntNet. Combina tres paradigmas:
 
 | Paradigma | Dónde | Para qué |
 |---|---|---|
-| **Lógico** | `logica/motor.py`, `logica/base_huerto.py` | Motor tipo Prolog (unificación, backtracking, negación como fallo) que deduce compatibilidades, conflictos y recomendaciones a partir de hechos y reglas. |
-| **Funcional** | `servicios/calendario.py` | Funciones puras, `map`/`filter`/`reduce`, generadores, `groupby` y tuplas inmutables para calcular riegos, litros y cosechas. |
+| **Lógico** | `logica/motor.py`, `logica/base_huerto.py` | Motor tipo Prolog (unificación, backtracking, negación como fallo) que identifica especies por rasgos, diagnostica plagas por síntomas y deduce compatibilidades, riesgos y recomendaciones. |
+| **Funcional** | `servicios/calendario.py`, `explorador.py`, `diario.py` | Funciones puras, `map`/`filter`/`reduce`, generadores, `groupby`, composición de predicados y tuplas inmutables para riegos, búsquedas, puntajes y estadísticas. |
 | **Orientado a objetos** | `modelos/` | Herencia y polimorfismo: `Especie → Hortaliza / Aromatica / DeFruto` y `Contenedor → Maceta / Jardinera / Bancal`. |
 
 ## Funcionalidades
@@ -21,6 +23,11 @@ pueden compartir maceta**, **cuándo regar** y **cuándo cosechar**. Combina tre
 - **RF04** Calendario de riegos y cosechas ajustado a especie, contenedor y estación (Lima).
 - **RF05** Panel con resumen del día y próximas cosechas.
 - **RF06** Ver la base de conocimiento (reglas en notación Prolog) y consultar una especie.
+- **RF07** Identificar una planta respondiendo preguntas (parte comestible, hojas, flor, porte, aroma) con ranking por coincidencia.
+- **RF08** Explorar especies y familias: buscador, filtros (tipo, luz, familia), orden y ficha completa de cada especie.
+- **RF09** Diagnosticar plagas y enfermedades por síntomas; catálogo de 12 plagas con tratamiento ecológico y plantas aliadas.
+- **RF10** Diario de observaciones (crecimiento, floración, cosecha, plagas) con filtros y cosecha acumulada.
+- **RF11** API JSON pública: `/api/especies`, `/api/especies/<clave>`, `/api/identificar`.
 
 ## Ejecutar en tu computadora
 
@@ -42,7 +49,7 @@ Abrir <http://127.0.0.1:5000>. La primera vez se carga un huerto de demostració
 python -m unittest discover -s pruebas -t . -v
 ```
 
-18 pruebas: motor lógico, cálculos funcionales, reglas de negocio (CP01–CP04) y rutas web.
+32 pruebas: motor lógico, cálculos funcionales, reglas de negocio (CP01–CP08), API y rutas web.
 
 ## Estructura
 
@@ -52,12 +59,17 @@ Verdea/
 ├── modelos/                Clases de dominio (POO)
 │   ├── especie.py          Especie y subclases
 │   ├── contenedor.py       Contenedor, subclases y fábrica
-│   └── cultivo.py          Siembra concreta (dataclass inmutable)
+│   ├── cultivo.py          Siembra concreta (dataclass inmutable)
+│   └── observacion.py      Entrada del diario
 ├── logica/                 Paradigma lógico
 │   ├── motor.py            Unificación + encadenamiento hacia atrás
 │   └── base_huerto.py      Hechos y reglas del huerto
 ├── servicios/
 │   ├── catalogo.py         16 especies y relaciones (tuplas y diccionarios)
+│   ├── fichas.py           Nombre científico, descripción y rasgos de cada especie
+│   ├── plagas.py           12 plagas: síntomas, especies afectadas y tratamiento
+│   ├── explorador.py       Búsqueda, filtros y puntajes (funcional)
+│   ├── diario.py           Estadísticas del diario (funcional)
 │   ├── calendario.py       Riegos y cosechas (funcional)
 │   ├── huerto.py           GestorHuerto: validaciones y orquestación
 │   ├── repositorio.py      Persistencia SQLite

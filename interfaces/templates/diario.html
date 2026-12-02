@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "_macros.html" import observacion, nombre with context %}
+{% block titulo %}Diario{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <p class="sobretitulo">Mi huerto</p>
+  <h1>Diario de observaciones</h1>
+  <p class="bajada">Tu cuaderno de campo: anota lo que ves en tus plantas para comparar temporadas y detectar problemas a tiempo.</p>
+</section>
+
+<section class="cifras">
+  <div class="cifra"><span>{{ d.por_tipo.values() | sum }}</span>observaciones</div>
+  <div class="cifra"><span>{{ d.gramos }} g</span>cosechados</div>
+  <div class="cifra"><span>{{ d.por_tipo['floracion'] }}</span>floraciones</div>
+  <div class="cifra {{ 'alerta' if d.por_tipo['plaga'] }}"><span>{{ d.por_tipo['plaga'] }}</span>plagas vistas</div>
+</section>
+
+<div class="columnas formulario-lateral">
+  <div>
+    <form class="tarjeta form" method="post">
+      <h2>Nueva observación</h2>
+      <label>Tipo
+        <select name="tipo" required>
+          {% for clave, (texto, icono) in tipos_observacion.items() %}
+            <option value="{{ clave }}" {{ 'selected' if (form.get('tipo') or request.args.get('tipo')) == clave }}>{{ icono }} {{ texto }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Especie
+        <select name="especie" required>
+          {% for e in especies %}<option value="{{ e.clave }}" {{ 'selected' if (form.get('especie') or especie_f) == e.clave }}>{{ e.nombre }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Contenedor (opcional)
+        <select name="contenedor">
+          <option value="">—</option>
+          {% for c in contenedores %}<option value="{{ c.id }}" {{ 'selected' if form.get('contenedor') == c.id | string }}>{{ c.nombre }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Fecha
+        <input type="date" name="fecha" required max="{{ hoy.isoformat() }}" value="{{ form.get('fecha', hoy.isoformat()) }}">
+      </label>
+      <label>¿Qué observaste?
+        <textarea name="nota" rows="3" minlength="3" maxlength="300" required placeholder="Ej.: aparecieron las primeras flores">{{ form.get('nota', '') }}</textarea>
+      </label>
+      <div class="dos-campos">
+        <label>Gramos (si es cosecha)
+          <input type="number" name="gramos" min="0" max="20000" value="{{ form.get('gramos', '') }}" placeholder="0">
+        </label>
+        <label>Plaga (si es plaga)
+          <select name="plaga">
+            <option value="">—</option>
+            {% for p in plagas.values() | sort(attribute='nombre') %}<option value="{{ p.clave }}" {{ 'selected' if form.get('plaga') == p.clave }}>{{ p.nombre }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <button class="boton">Guardar observación</button>
+    </form>
+
+    {% if d.cosechas %}
+    <section class="tarjeta separada">
+      <h2>Cosecha acumulada</h2>
+      {% set maximo = d.cosechas[0][1] %}
+      <ul class="barras">
+        {% for clave, gramos in d.cosechas %}
+          <li><span>{{ nombre(clave) }}</span>
+            <div class="puntaje-barra"><i style="width: {{ (gramos / maximo * 100) | round | int }}%"></i></div>
+            <b>{{ gramos }} g</b></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <section>
+    <form class="filtros" method="get">
+      <label>Especie
+        <select name="especie" onchange="this.form.submit()">
+          <option value="">Todas</option>
+          {% for e in especies %}<option value="{{ e.clave }}" {{ 'selected' if especie_f == e.clave }}>{{ e.nombre }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Tipo
+        <select name="tipo" onchange="this.form.submit()">
+          <option value="">Todos</option>
+          {% for clave, (texto, icono) in tipos_observacion.items() %}<option value="{{ clave }}" {{ 'selected' if tipo_f == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+      </label>
+      <noscript><button class="boton">Filtrar</button></noscript>
+      <span class="nota empuja">{{ d.total }} {{ 'resultado' if d.total == 1 else 'resultados' }}</span>
+    </form>
+
+    {% for mes, lista in d.meses %}
+      <h2 class="titulo-mes">{{ mes | mes | capitalize }}</h2>
+      <div class="linea-tiempo">
+        {% for o in lista %}{{ observacion(o, nombres_contenedor, borrar=true) }}{% endfor %}
+      </div>
+    {% else %}
+      <div class="tarjeta vacio-grande"><span aria-hidden="true">📓</span><h2>No hay observaciones</h2>
+        <p>Registra la primera con el formulario.</p></div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tarjeta_especie with context %}
+{% block titulo %}Especies{% endblock %}
+{% block portada %}
+<section class="franja">
+  <div class="franja-interior">
+    <h1>Especies del <span class="resaltado">huerto urbano</span></h1>
+    <form class="buscador" method="get" role="search">
+      <label class="oculto" for="q">Buscar</label>
+      <input id="q" name="q" value="{{ f.texto }}" placeholder="Buscar por nombre común, nombre científico o familia">
+      {% for campo in ('tipo', 'luz', 'familia', 'orden') %}{% if f[campo] %}<input type="hidden" name="{{ campo }}" value="{{ f[campo] }}">{% endif %}{% endfor %}
+      <button class="boton">Buscar</button>
+    </form>
+  </div>
+  <nav class="pestanas" aria-label="Vista">
+    <a href="{{ url_for('web.familias') }}">Familias</a>
+    <a class="activa" href="{{ url_for('web.especies') }}">Especies</a>
+    <a href="{{ url_for('web.plagas') }}">Plagas</a>
+  </nav>
+</section>
+{% endblock %}
+{% block contenido %}
+<form class="filtros" method="get">
+  {% if f.texto %}<input type="hidden" name="q" value="{{ f.texto }}">{% endif %}
+  <label>Tipo
+    <select name="tipo" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for t in tipos_especie %}<option {{ 'selected' if f.tipo == t }}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Luz
+    <select name="luz" onchange="this.form.submit()">
+      <option value="">Cualquiera</option>
+      {% for n in niveles_luz %}<option value="{{ n }}" {{ 'selected' if f.luz == n }}>{{ n | capitalize }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Familia
+    <select name="familia" onchange="this.form.submit()">
+      <option value="">Todas</option>
+      {% for fam, _ in familias %}<option value="{{ fam }}" {{ 'selected' if f.familia == fam }}>{{ fam | capitalize }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="empuja">Ordenar por
+    <select name="orden" onchange="this.form.submit()">
+      {% for clave, (texto, _) in ordenes.items() %}<option value="{{ clave }}" {{ 'selected' if f.orden == clave }}>{{ texto }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button class="boton">Aplicar</button></noscript>
+</form>
+
+<p class="nota">{{ lista | length }} {{ 'especie' if lista | length == 1 else 'especies' }}
+  {% if f.texto or f.tipo or f.luz or f.familia %}· <a href="{{ url_for('web.especies') }}">Quitar filtros</a>{% endif %}</p>
+
+{% if lista %}
+  <div class="rejilla-especies">{% for e in lista %}{{ tarjeta_especie(e) }}{% endfor %}</div>
+{% else %}
+  <div class="aviso alerta"><strong>No hay datos.</strong> No se encontraron coincidencias. Intenta con otro término o quita los filtros.</div>
+{% endif %}
+{% endblock %}

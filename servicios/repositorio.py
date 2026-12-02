@@ -8,6 +8,7 @@ from pathlib import Path
 
 from modelos.contenedor import Contenedor, crear_contenedor
 from modelos.cultivo import Cultivo
+from modelos.observacion import Observacion
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS contenedores (
@@ -24,6 +25,16 @@ CREATE TABLE IF NOT EXISTS cultivos (
     fecha_siembra  TEXT    NOT NULL,
     cantidad       INTEGER NOT NULL,
     notas          TEXT    NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS observaciones (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha          TEXT    NOT NULL,
+    especie        TEXT    NOT NULL,
+    tipo           TEXT    NOT NULL,
+    nota           TEXT    NOT NULL,
+    gramos         INTEGER NOT NULL DEFAULT 0,
+    plaga          TEXT,
+    contenedor_id  INTEGER REFERENCES contenedores(id) ON DELETE SET NULL
 );
 """
 
@@ -82,6 +93,25 @@ class Repositorio:
 
     def eliminar_cultivo(self, cultivo_id: int) -> bool:
         return self._ejecutar("DELETE FROM cultivos WHERE id = ?", (cultivo_id,)).rowcount > 0
+
+    # --- Observaciones (diario) -------------------------------------------
+    def listar_observaciones(self) -> list[Observacion]:
+        return [
+            Observacion(f["id"], date.fromisoformat(f["fecha"]), f["especie"], f["tipo"], f["nota"],
+                        f["gramos"], f["plaga"], f["contenedor_id"])
+            for f in self._filas("SELECT * FROM observaciones ORDER BY fecha DESC, id DESC")
+        ]
+
+    def guardar_observacion(self, o: Observacion) -> int:
+        cur = self._ejecutar(
+            "INSERT INTO observaciones (fecha, especie, tipo, nota, gramos, plaga, contenedor_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (o.fecha.isoformat(), o.especie, o.tipo, o.nota, o.gramos, o.plaga, o.contenedor_id),
+        )
+        return cur.lastrowid
+
+    def eliminar_observacion(self, observacion_id: int) -> bool:
+        return self._ejecutar("DELETE FROM observaciones WHERE id = ?", (observacion_id,)).rowcount > 0
 
     def esta_vacio(self) -> bool:
         return not self._filas("SELECT 1 FROM contenedores LIMIT 1")

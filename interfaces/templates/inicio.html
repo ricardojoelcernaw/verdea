@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tarjeta_especie, foto, observacion, nombre with context %}
+{% block titulo %}Identifica y cuida tu huerto{% endblock %}
+{% block clase_main %}portada-main{% endblock %}
+{% block portada %}
+<section class="heroe">
+  <div class="heroe-interior">
+    <div class="heroe-texto">
+      <h1>Identificar, planificar y cuidar las plantas de tu huerto urbano</h1>
+      <p>Verdea te ayuda a reconocer hortalizas y aromáticas, diagnosticar plagas y decidir qué sembrar,
+        cuándo regar y qué plantas pueden compartir maceta. ¡Pruébalo ahora mismo!</p>
+      <p class="heroe-cifras">
+        <span><b>{{ i.total_especies }}</b> especies</span>
+        <span><b>{{ i.total_plagas }}</b> plagas y enfermedades</span>
+        <span><b>{{ i.total_hechos }}</b> hechos y <b>{{ i.total_reglas }}</b> reglas</span>
+      </p>
+    </div>
+
+    <form class="caja-identificar" method="get" action="{{ url_for('web.identificar') }}">
+      <p class="caja-titulo">¿No sabes qué planta es? Descríbela</p>
+      {% for atributo in ('parte', 'flor', 'hoja') %}
+        {% set pregunta, opciones = rasgos[atributo] %}
+        <label>{{ pregunta }}
+          <select name="{{ atributo }}">
+            <option value="">No lo sé</option>
+            {% for valor, texto in opciones.items() %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
+          </select>
+        </label>
+      {% endfor %}
+      <button class="boton">Identificar</button>
+      <a class="caja-mas" href="{{ url_for('web.identificar') }}">Más características ›</a>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block contenido %}
+<section class="bloque centrado">
+  <h2 class="titulo-seccion">Explora las especies a través de cada familia.</h2>
+  <p class="bajada centrada">Las plantas de una misma familia botánica comparten parentesco, y muchas veces también plagas y
+    necesidades. Por eso conviene conocerlas juntas y rotarlas entre temporadas.</p>
+  <a class="boton" href="{{ url_for('web.familias') }}">Explorar familias</a>
+</section>
+
+<section class="bloque bloque-claro">
+  <div class="bloque-interior">
+    <div class="cabeza-bloque">
+      <h2 class="titulo-seccion">Para sembrar en {{ mes_actual[i.hoy.month - 1] }}</h2>
+      <p class="nota">Calculado para el clima de Lima según el calendario de cada especie.</p>
+    </div>
+    <div class="rejilla-especies">
+      {% for clave in i.este_mes %}{{ tarjeta_especie(catalogo[clave]) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bloque">
+  <div class="bloque-interior">
+    <h2 class="titulo-seccion">Familias del catálogo</h2>
+    <div class="rejilla-familias">
+      {% for familia, miembros in i.familias %}
+        <a class="familia" href="{{ url_for('web.especies', familia=familia) }}">
+          <span class="familia-emojis" aria-hidden="true">{% for e in miembros[:3] %}{{ fichas[e.clave].emoji }}{% endfor %}</span>
+          <strong>{{ familia | capitalize }}</strong>
+          <small>{{ miembros | length }} {{ 'especie' if miembros | length == 1 else 'especies' }}</small>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bloque bloque-claro">
+  <div class="bloque-interior dos-columnas">
+    <div>
+      <p class="sobretitulo">Nuevo servicio</p>
+      <h2 class="titulo-seccion">Identifica plagas y enfermedades de tus plantas</h2>
+      <p>Marca los síntomas que ves (hojas pegajosas, polvo blanco, galerías…) y el motor lógico te dirá qué
+        problema es más probable, cómo tratarlo de forma ecológica y qué planta vecina puede ayudarte a prevenirlo.</p>
+      <p class="acciones">
+        <a class="boton" href="{{ url_for('web.plagas') }}#diagnostico">Diagnosticar una planta</a>
+        <a class="enlace-flecha" href="{{ url_for('web.plagas') }}">Explorar plagas y enfermedades ›</a>
+      </p>
+    </div>
+    <div class="mosaico-plagas" aria-hidden="true">
+      {% for p in plagas.values() %}<span title="{{ p.nombre }}">{{ p.icono }}</span>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bloque">
+  <div class="bloque-interior">
+    <div class="cabeza-bloque">
+      <div>
+        <h2 class="titulo-seccion">Comparte tus observaciones</h2>
+        <p class="bajada">Verdea no solo planifica: también es tu cuaderno de campo. Anota floraciones, plagas y cosechas para
+          aprender de cada temporada.</p>
+      </div>
+      <a class="boton boton-contorno" href="{{ url_for('web.diario') }}">Ver el diario ({{ i.total_observaciones }})</a>
+    </div>
+    <div class="rejilla-observaciones">
+      {% for o in i.observaciones %}{{ observacion(o) }}{% else %}<p class="vacio">Aún no hay observaciones.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bloque bloque-verde">
+  <div class="bloque-interior tres-columnas">
+    <div>
+      <span class="icono-grande" aria-hidden="true">🧠</span>
+      <h3>Razonamiento lógico</h3>
+      <p>Un motor tipo Prolog deduce compatibilidades, conflictos, riesgos de plagas y qué sembrar a partir de hechos y reglas.</p>
+    </div>
+    <div>
+      <span class="icono-grande" aria-hidden="true">💧</span>
+      <h3>Calendario inteligente</h3>
+      <p>Riegos calculados según especie, tipo de contenedor y estación del año en Lima.</p>
+    </div>
+    <div>
+      <span class="icono-grande" aria-hidden="true">🪴</span>
+      <h3>Tu huerto, organizado</h3>
+      <p>Registra macetas y siembras; Verdea te avisa si una planta no se lleva con sus vecinas.</p>
+    </div>
+  </div>
+  <p class="centrado"><a class="boton boton-blanco" href="{{ url_for('web.panel') }}">Abrir mi huerto</a></p>
+</section>
+{% endblock %}

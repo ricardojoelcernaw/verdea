@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import foto, nombre, nombre_plaga, observacion with context %}
+{% set e, f = d.especie, d.ficha %}
+{% block titulo %}{{ e.nombre }}{% endblock %}
+{% block contenido %}
+<nav class="migas" aria-label="Ruta"><a href="{{ url_for('web.especies') }}">Especies</a> › <a href="{{ url_for('web.especies', familia=e.familia) }}">{{ e.familia | capitalize }}</a> › {{ e.nombre }}</nav>
+
+<section class="ficha-cabecera">
+  {{ foto(e, grande=true) }}
+  <div>
+    <p class="sobretitulo">{{ e.tipo }} · {{ e.familia }}</p>
+    <h1>{{ e.nombre }}</h1>
+    <p class="cientifico">{{ f.cientifico }}</p>
+    <p>{{ f.descripcion }}</p>
+    <p class="acciones">
+      <a class="boton" href="{{ url_for('web.cultivos', especie=e.clave) }}">Sembrar en mi huerto</a>
+      <a class="boton boton-contorno" href="{{ url_for('web.diario', especie=e.clave) }}">Ver observaciones</a>
+    </p>
+  </div>
+</section>
+
+<section class="datos-rapidos">
+  <div><span>🧺</span><b>{{ e.dias_cosecha }} días</b><small>hasta la cosecha</small></div>
+  <div><span>💧</span><b>cada {{ (e.riego_base_dias * e.factor_riego) | round(1) }} d</b><small>riego base</small></div>
+  <div><span>☀️</span><b>{{ e.luz | join(', ') }}</b><small>luz que tolera</small></div>
+  <div><span>📏</span><b>{{ e.espacio_cm }} cm</b><small>entre plantas</small></div>
+  <div><span>🗓️</span><b>{{ meses_texto(f.meses) }}</b><small>siembra en Lima</small></div>
+  <div><span>🌱</span><b>{{ f.siembra | capitalize }}</b><small>dificultad {{ f.dificultad }}</small></div>
+</section>
+
+<div class="columnas">
+  <section class="tarjeta">
+    <h2>Cómo reconocerla</h2>
+    <dl class="rasgos">
+      {% for atributo, valor in f.rasgos.items() %}
+        <dt>{{ rasgos[atributo][0] }}</dt><dd>{{ etiqueta_rasgo(atributo, valor) }}</dd>
+      {% endfor %}
+      <dt>Parte comestible</dt><dd>{{ f.comestible }}</dd>
+    </dl>
+    {% if d.parecidas %}
+      <p class="nota">Se puede confundir con: {% for c in d.parecidas %}{{ nombre(c) }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+    {% endif %}
+    <h3>Consejo de cultivo</h3>
+    <p>{{ e.consejo() }}</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Asociaciones</h2>
+    <h3>✅ Buenas compañeras</h3>
+    <p class="chips">{% for c in d.relaciones.amigas %}{{ nombre(c) }}{% else %}<span class="vacio">Sin datos.</span>{% endfor %}</p>
+    <h3>⚠️ Mejor separadas</h3>
+    <p class="chips">{% for c in d.relaciones.evitar %}{{ nombre(c) }}{% else %}<span class="vacio">Ninguna conocida.</span>{% endfor %}</p>
+    <p class="nota">Deducido con <code>compatible({{ e.clave }}, Y)</code> y <code>conflicto({{ e.clave }}, Y)</code>.</p>
+  </section>
+</div>
+
+<section class="tarjeta separada">
+  <h2>Plagas y enfermedades que la afectan</h2>
+  {% if d.plagas %}
+    <ul class="lista-plagas">
+      {% for p in d.plagas %}
+        <li>
+          {{ nombre_plaga(p) }}
+          {% if d.aliadas.get(p) %}<small>Ayuda sembrar cerca: {% for y in d.aliadas[p] %}{{ nombre(y) }}{{ ', ' if not loop.last }}{% endfor %}</small>
+          {% else %}<small>{{ plagas[p].prevencion }}</small>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="vacio">No hay plagas registradas para esta especie.</p>
+  {% endif %}
+</section>
+
+<div class="columnas separada">
+  <section class="tarjeta">
+    <h2>En tu huerto</h2>
+    {% if d.siembras %}
+      <ul class="lista">
+        {% for s in d.siembras %}
+          <li><span class="ico">{{ fichas[e.clave].emoji }}</span>
+            <div><strong>{{ s.cultivo.cantidad }} × {{ s.contenedor.nombre }}</strong><small>Sembrado el {{ s.cultivo.fecha_siembra | fecha }}</small></div></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vacio">Todavía no la tienes sembrada. <a href="{{ url_for('web.cultivos', especie=e.clave) }}">Siémbrala</a>.</p>
+    {% endif %}
+  </section>
+  <section class="tarjeta">
+    <h2>Últimas observaciones</h2>
+    {% for o in d.observaciones %}{{ observacion(o) }}{% else %}<p class="vacio">Sin observaciones de esta especie.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -24,7 +24,7 @@
       <noscript><button>Consultar</button></noscript>
     </form>
     {% set e = catalogo[especie] %}
-    <p class="nota">{{ e.icono }} <strong>{{ e.nombre }}</strong> · {{ e.tipo }} · familia {{ e.familia }} ·
+    <p class="nota">{{ fichas[e.clave].emoji }} <strong>{{ e.nombre }}</strong> · {{ e.tipo }} · familia {{ e.familia }} ·
       cosecha a los {{ e.dias_cosecha }} días · luz: {{ e.luz | join(', ') }}</p>
     <pre class="codigo">?- compatible({{ especie }}, Y).
 {% for y in relaciones.amigas %}Y = {{ y }} ;

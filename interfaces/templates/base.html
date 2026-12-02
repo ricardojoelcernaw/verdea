@@ -4,30 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Verdea{% endblock %} · Verdea</title>
+  <meta name="description" content="Verdea: identifica plantas de huerto, diagnostica plagas y planifica tu huerto urbano en Lima.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
 </head>
+{% set ep = request.endpoint or '' %}
+{% set grupo_explorar = ep in ('web.especies', 'web.especie', 'web.familias', 'web.conocimiento') %}
+{% set grupo_huerto = ep in ('web.panel', 'web.contenedores', 'web.cultivos', 'web.calendario', 'web.compatibilidad', 'web.diario') %}
 <body>
-  <header class="barra">
-    <a class="marca" href="{{ url_for('web.panel') }}"><span>🌱</span> Verdea</a>
-    <nav>
-      {% set ep = request.endpoint %}
-      <a href="{{ url_for('web.panel') }}" class="{{ 'activo' if ep == 'web.panel' }}">Panel</a>
-      <a href="{{ url_for('web.contenedores') }}" class="{{ 'activo' if ep == 'web.contenedores' }}">Contenedores</a>
-      <a href="{{ url_for('web.cultivos') }}" class="{{ 'activo' if ep == 'web.cultivos' }}">Cultivos</a>
-      <a href="{{ url_for('web.compatibilidad') }}" class="{{ 'activo' if ep == 'web.compatibilidad' }}">Compatibilidad</a>
-      <a href="{{ url_for('web.calendario') }}" class="{{ 'activo' if ep == 'web.calendario' }}">Calendario</a>
-      <a href="{{ url_for('web.conocimiento') }}" class="{{ 'activo' if ep == 'web.conocimiento' }}">Reglas</a>
-    </nav>
+  <header class="cabecera">
+    <div class="cabecera-interior">
+      <a class="marca" href="{{ url_for('web.inicio') }}" aria-label="Verdea, inicio">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M16 17C16 9 10 5 3 5c0 8 5 12 13 12Z" fill="currentColor"/><path d="M16 14c0-6 5-10 13-10 0 7-5 10-13 10Z" fill="currentColor" opacity=".6"/></svg>
+        <span>Verd<b>e</b>a</span>
+      </a>
+
+      <input type="checkbox" id="menu-movil" class="menu-check" aria-label="Abrir menú">
+      <label for="menu-movil" class="menu-boton" aria-hidden="true"><span></span></label>
+
+      <nav class="menu" aria-label="Principal">
+        <a href="{{ url_for('web.identificar') }}" class="{{ 'activo' if ep == 'web.identificar' }}">Identificar</a>
+        <div class="desplegable {{ 'activo' if grupo_explorar }}">
+          <button type="button" class="desplegable-boton">Explorar <i aria-hidden="true"></i></button>
+          <div class="desplegable-menu">
+            <a href="{{ url_for('web.especies') }}"><strong>Especies</strong><small>Fichas de las {{ catalogo|length }} plantas</small></a>
+            <a href="{{ url_for('web.familias') }}"><strong>Familias</strong><small>Agrupadas por parentesco botánico</small></a>
+            <a href="{{ url_for('web.conocimiento') }}"><strong>Base de conocimiento</strong><small>Hechos y reglas del motor lógico</small></a>
+          </div>
+        </div>
+        <a href="{{ url_for('web.plagas') }}" class="{{ 'activo' if ep in ('web.plagas', 'web.plaga') }}">Plagas</a>
+        <div class="desplegable {{ 'activo' if grupo_huerto }}">
+          <button type="button" class="desplegable-boton">Mi huerto <i aria-hidden="true"></i></button>
+          <div class="desplegable-menu">
+            <a href="{{ url_for('web.panel') }}"><strong>Panel</strong><small>Resumen del día</small></a>
+            <a href="{{ url_for('web.contenedores') }}"><strong>Contenedores</strong><small>Macetas, jardineras y bancales</small></a>
+            <a href="{{ url_for('web.cultivos') }}"><strong>Siembras</strong><small>Qué tienes plantado</small></a>
+            <a href="{{ url_for('web.calendario') }}"><strong>Calendario</strong><small>Riegos y cosechas</small></a>
+            <a href="{{ url_for('web.compatibilidad') }}"><strong>Compatibilidad</strong><small>Qué plantas se ayudan</small></a>
+            <a href="{{ url_for('web.diario') }}"><strong>Diario</strong><small>Tus observaciones</small></a>
+          </div>
+        </div>
+        <a href="{{ url_for('web.acerca') }}" class="{{ 'activo' if ep == 'web.acerca' }}">Acerca de</a>
+      </nav>
+
+      <a class="boton boton-cabecera" href="{{ url_for('web.diario') }}">+ Observación</a>
+    </div>
   </header>
 
-  <main>
+  {% block portada %}{% endblock %}
+
+  <main class="{% block clase_main %}contenido{% endblock %}">
     {% with mensajes = get_flashed_messages(with_categories=true) %}
       {% if mensajes %}
-        <div class="avisos">
+        <div class="avisos" role="status">
           {% for categoria, texto in mensajes %}<p class="aviso {{ categoria }}">{{ texto }}</p>{% endfor %}
         </div>
       {% endif %}
@@ -35,6 +67,34 @@
     {% block contenido %}{% endblock %}
   </main>
 
-  <footer>Verdea · Proyecto final de Lenguajes de Programación · UTP 2026-2</footer>
+  <footer class="pie">
+    <div class="pie-interior">
+      <div>
+        <a class="marca marca-pie" href="{{ url_for('web.inicio') }}"><span>Verd<b>e</b>a</span></a>
+        <p>Identifica, planifica y cuida tu huerto urbano. Proyecto final de Lenguajes de Programación · UTP 2026-2.</p>
+      </div>
+      <div>
+        <h4>Explorar</h4>
+        <a href="{{ url_for('web.identificar') }}">Identificar una planta</a>
+        <a href="{{ url_for('web.especies') }}">Especies</a>
+        <a href="{{ url_for('web.familias') }}">Familias</a>
+        <a href="{{ url_for('web.plagas') }}">Plagas y enfermedades</a>
+      </div>
+      <div>
+        <h4>Mi huerto</h4>
+        <a href="{{ url_for('web.panel') }}">Panel</a>
+        <a href="{{ url_for('web.calendario') }}">Calendario</a>
+        <a href="{{ url_for('web.diario') }}">Diario</a>
+        <a href="{{ url_for('web.compatibilidad') }}">Compatibilidad</a>
+      </div>
+      <div>
+        <h4>Proyecto</h4>
+        <a href="{{ url_for('web.acerca') }}">Cómo funciona</a>
+        <a href="{{ url_for('web.conocimiento') }}">Reglas lógicas</a>
+        <a href="{{ url_for('web.api_especies') }}">API JSON</a>
+        <a href="https://github.com/ricardojoelcernaw/verdea" rel="noopener">Código en GitHub</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

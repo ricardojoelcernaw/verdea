@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Compatibilidad{% endblock %}
-{% macro nombre(clave) %}{{ catalogo[clave].icono }} {{ catalogo[clave].nombre }}{% endmacro %}
+{% macro nombre(clave) %}{{ fichas[clave].emoji }} {{ catalogo[clave].nombre }}{% endmacro %}
 {% block contenido %}
 <section class="encabezado">
   <h1>Compatibilidad</h1>
@@ -33,6 +33,12 @@
       {% for a, b in analisis.problemas %}<p class="par malo">{{ nombre(a) }} ✕ {{ nombre(b) }} — sepáralas</p>
       {% else %}<p class="vacio">Ningún conflicto. 👍</p>{% endfor %}
       {% for e in analisis.luz_inadecuada %}<p class="par malo">{{ nombre(e) }} no tolera esta luz</p>{% endfor %}
+
+      <h3>🐛 Plagas a vigilar</h3>
+      {% for x, p, aliadas in analisis.vulnerables %}
+        <p class="par aviso-plaga">{{ nombre(x) }} está expuesta a <a href="{{ url_for('web.plaga', clave=p) }}">{{ plagas[p].nombre | lower }}</a>;
+          la protegería sembrar {% for y in aliadas %}{{ nombre(y) }}{{ ' o ' if not loop.last }}{% endfor %}.</p>
+      {% else %}<p class="vacio">Las plagas conocidas ya tienen una planta aliada cerca. 🛡️</p>{% endfor %}
 
       <h3>🌱 Podrías sembrar aquí</h3>
       {% if analisis.recomendadas %}

@@ -19,6 +19,7 @@ class Especie:
     espacio_cm: int
 
     tipo = "Especie"
+    tono = "base"          # clase CSS para la tarjeta
     icono = "🌱"
     factor_riego = 1.0      # multiplica los días entre riegos
     litros_base = 0.4       # litros por planta en cada riego
@@ -39,6 +40,7 @@ class Especie:
 @dataclass(frozen=True)
 class Hortaliza(Especie):
     tipo = "Hortaliza"
+    tono = "hortaliza"
     icono = "🥬"
 
     def consejo(self) -> str:
@@ -48,6 +50,7 @@ class Hortaliza(Especie):
 @dataclass(frozen=True)
 class Aromatica(Especie):
     tipo = "Aromática"
+    tono = "aromatica"
     icono = "🌿"
     factor_riego = 1.3      # toleran mejor la sequía
     litros_base = 0.25
@@ -59,6 +62,7 @@ class Aromatica(Especie):
 @dataclass(frozen=True)
 class DeFruto(Especie):
     tipo = "De fruto"
+    tono = "fruto"
     icono = "🍅"
     factor_riego = 0.9      # piden agua más seguido al fructificar
     litros_base = 0.6

@@ -1,0 +1,47 @@
+{% macro foto(e, grande=false) -%}
+  <div class="foto tono-{{ e.tono }} {{ 'foto-grande' if grande }}" aria-hidden="true"><span>{{ fichas[e.clave].emoji }}</span></div>
+{%- endmacro %}
+
+{% macro tarjeta_especie(e) -%}
+  <a class="tarjeta-especie" href="{{ url_for('web.especie', clave=e.clave) }}">
+    {{ foto(e) }}
+    <div class="tarjeta-especie-texto">
+      <strong>{{ e.nombre }}</strong>
+      <em>{{ fichas[e.clave].cientifico }}</em>
+      <small>{{ e.familia | capitalize }} · {{ e.dias_cosecha }} días</small>
+    </div>
+  </a>
+{%- endmacro %}
+
+{% macro nombre(clave) -%}
+  <a class="enlace-especie" href="{{ url_for('web.especie', clave=clave) }}">{{ fichas[clave].emoji }} {{ catalogo[clave].nombre }}</a>
+{%- endmacro %}
+
+{% macro nombre_plaga(clave) -%}
+  <a class="enlace-especie" href="{{ url_for('web.plaga', clave=clave) }}">{{ plagas[clave].icono }} {{ plagas[clave].nombre }}</a>
+{%- endmacro %}
+
+{% macro puntaje(valor) -%}
+  <div class="puntaje" title="{{ valor }} % de coincidencia">
+    <div class="puntaje-barra"><i style="width: {{ valor }}%"></i></div><b>{{ valor }} %</b>
+  </div>
+{%- endmacro %}
+
+{% macro observacion(o, nombres_contenedor={}, borrar=false) -%}
+  <article class="observacion obs-{{ o.tipo }}">
+    <div class="observacion-icono" aria-hidden="true">{{ o.icono }}</div>
+    <div class="observacion-cuerpo">
+      <p class="observacion-meta"><span class="etiqueta">{{ o.etiqueta }}</span> {{ o.fecha | fecha }}
+        {% if o.contenedor_id and nombres_contenedor.get(o.contenedor_id) %}· {{ nombres_contenedor[o.contenedor_id] }}{% endif %}</p>
+      <h3>{{ nombre(o.especie) }}{% if o.tipo == 'cosecha' %} <span class="gramos">{{ o.gramos }} g</span>{% endif %}</h3>
+      <p>{{ o.nota }}</p>
+      {% if o.plaga %}<p class="nota">Plaga: {{ nombre_plaga(o.plaga) }}</p>{% endif %}
+    </div>
+    {% if borrar %}
+      <form method="post" action="{{ url_for('web.eliminar_observacion', observacion_id=o.id) }}"
+            onsubmit="return confirm('¿Eliminar esta observación?')">
+        <button class="enlace peligro" aria-label="Eliminar observación">Eliminar</button>
+      </form>
+    {% endif %}
+  </article>
+{%- endmacro %}

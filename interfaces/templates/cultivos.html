@@ -14,7 +14,7 @@
       <label>Especie
         <select name="especie" required>
           {% for e in especies %}
-            <option value="{{ e.clave }}" {{ 'selected' if form.get('especie') == e.clave }}>{{ e.icono }} {{ e.nombre }}</option>
+            <option value="{{ e.clave }}" {{ 'selected' if form.get('especie') == e.clave }}>{{ fichas[e.clave].emoji }} {{ e.nombre }}</option>
           {% endfor %}
         </select>
       </label>
@@ -50,7 +50,7 @@
       <tbody>
       {% for s in siembras %}
         <tr>
-          <td>{{ s.especie.icono }} {{ s.especie.nombre }}<small class="tipo">{{ s.especie.tipo }}</small></td>
+          <td>{{ fichas[s.especie.clave].emoji }} {{ s.especie.nombre }}<small class="tipo">{{ s.especie.tipo }}</small></td>
           <td>{{ s.contenedor.nombre }}</td>
           <td>{{ s.cultivo.fecha_siembra | fecha }}</td>
           <td>{{ s.cultivo.cantidad }}</td>

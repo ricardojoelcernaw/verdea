@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block titulo %}Acerca de{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <p class="sobretitulo">Acerca de Verdea</p>
+  <h1>Cómo funciona</h1>
+  <p class="bajada">Verdea es el proyecto final del curso Lenguajes de Programación (UTP, 2026-2). Combina tres paradigmas
+    de programación en una sola aplicación web escrita en Python.</p>
+</section>
+
+<div class="tres-columnas paradigmas">
+  <section class="tarjeta">
+    <span class="icono-grande" aria-hidden="true">🧠</span>
+    <h2>Paradigma lógico</h2>
+    <p>Un motor propio al estilo Prolog (unificación, encadenamiento hacia atrás, backtracking y negación como fallo)
+      responde preguntas sobre hechos y reglas.</p>
+    <ul class="lista-check">
+      <li>Identificar plantas: <code>rasgo/3</code></li>
+      <li>Diagnosticar plagas: <code>sintoma/2</code>, <code>afecta/2</code></li>
+      <li>Compatibilidad: <code>compatible/2</code>, <code>conflicto/2</code></li>
+      <li>Riesgos: <code>vulnerable/5</code>, <code>recomendada/2</code></li>
+    </ul>
+    <a class="enlace-flecha" href="{{ url_for('web.conocimiento') }}">Ver la base de conocimiento ›</a>
+  </section>
+  <section class="tarjeta">
+    <span class="icono-grande" aria-hidden="true">λ</span>
+    <h2>Paradigma funcional</h2>
+    <p>Funciones puras y datos inmutables para los cálculos: no modifican nada, solo transforman entradas en salidas.</p>
+    <ul class="lista-check">
+      <li>Calendario de riegos con generadores</li>
+      <li>Búsqueda y filtros con composición de predicados</li>
+      <li>Puntajes con <code>reduce</code> y <code>Counter</code></li>
+      <li>Diario agrupado con <code>groupby</code></li>
+    </ul>
+  </section>
+  <section class="tarjeta">
+    <span class="icono-grande" aria-hidden="true">🧩</span>
+    <h2>Orientado a objetos</h2>
+    <p>Clases con herencia y polimorfismo modelan el dominio; cada subclase redefine su comportamiento.</p>
+    <ul class="lista-check">
+      <li><code>Especie</code> → Hortaliza, Aromática, De fruto</li>
+      <li><code>Contenedor</code> → Maceta, Jardinera, Bancal</li>
+      <li><code>GestorHuerto</code> orquesta y valida</li>
+      <li><code>Repositorio</code> persiste en SQLite</li>
+    </ul>
+  </section>
+</div>
+
+<div class="columnas separada">
+  <section class="tarjeta">
+    <h2>API pública (JSON)</h2>
+    <ul class="lista-api">
+      <li><a href="{{ url_for('web.api_especies') }}"><code>GET /api/especies?q=</code></a> catálogo con búsqueda</li>
+      <li><a href="{{ url_for('web.api_especie', clave='tomate') }}"><code>GET /api/especies/tomate</code></a> una especie</li>
+      <li><a href="{{ url_for('web.api_identificar', parte='fruto', flor='amarilla') }}"><code>GET /api/identificar?parte=fruto&amp;flor=amarilla</code></a> identificación</li>
+      <li><a href="{{ url_for('web.salud') }}"><code>GET /salud</code></a> estado del servicio</li>
+    </ul>
+  </section>
+  <section class="tarjeta">
+    <h2>Inspiración y fuentes</h2>
+    <p>La experiencia de explorar e identificar se inspira en plataformas de ciencia ciudadana como Pl@ntNet.
+      Los datos de cultivo, asociaciones y plagas se adaptaron de guías de agricultura urbana y manejo ecológico
+      para el clima de Lima. No sustituyen el consejo de un especialista.</p>
+    <p><a class="enlace-flecha" href="https://github.com/ricardojoelcernaw/verdea" rel="noopener">Código fuente en GitHub ›</a></p>
+  </section>
+</div>
+{% endblock %}

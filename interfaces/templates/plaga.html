@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import nombre, observacion with context %}
+{% set p = d.plaga %}
+{% block titulo %}{{ p.nombre }}{% endblock %}
+{% block contenido %}
+<nav class="migas" aria-label="Ruta"><a href="{{ url_for('web.plagas') }}">Plagas</a> › <a href="{{ url_for('web.plagas', tipo=p.tipo) }}">{{ tipos_plaga[p.tipo] }}s</a> › {{ p.nombre }}</nav>
+
+<section class="ficha-cabecera">
+  <div class="foto foto-grande foto-plaga" aria-hidden="true"><span>{{ p.icono }}</span></div>
+  <div>
+    <p class="sobretitulo">{{ tipos_plaga[p.tipo] }}</p>
+    <h1>{{ p.nombre }}</h1>
+    <p class="cientifico">{{ p.cientifico }}</p>
+    <p>{{ p.descripcion }}</p>
+    <p class="acciones">
+      <a class="boton" href="{{ url_for('web.diario', tipo='plaga') }}">Registrar en el diario</a>
+    </p>
+  </div>
+</section>
+
+<div class="columnas">
+  <section class="tarjeta">
+    <h2>Síntomas</h2>
+    <ul class="lista-check">{% for s in p.sintomas %}<li>{{ sintomas[s] }}</li>{% endfor %}</ul>
+    <h2>Tratamiento ecológico</h2>
+    <ol class="pasos">{% for t in p.tratamiento %}<li>{{ t }}</li>{% endfor %}</ol>
+    <h3>Prevención</h3>
+    <p>{{ p.prevencion }}</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Especies que ataca</h2>
+    <p class="chips">{% for c in p.afecta | sort %}{{ nombre(c) }}{% endfor %}</p>
+    <h2>Plantas aliadas</h2>
+    {% if p.ahuyentan %}
+      <p>Sembrar cerca {% for y in p.ahuyentan %}{{ nombre(y) }}{{ ', ' if not loop.last else '' }}{% endfor %} ayuda a mantenerla a raya.</p>
+      <p class="nota">Hechos <code>ahuyenta(Planta, {{ p.clave }})</code> usados por la regla <code>vulnerable/5</code>.</p>
+    {% else %}
+      <p class="vacio">No se conocen plantas que la repelan; confía en la prevención.</p>
+    {% endif %}
+    <h2>En riesgo en tu huerto</h2>
+    {% if d.en_riesgo %}
+      <ul class="lista">
+        {% for s in d.en_riesgo %}
+          <li><span class="ico">{{ fichas[s.especie.clave].emoji }}</span>
+            <div><strong>{{ s.especie.nombre }}</strong><small>{{ s.contenedor.nombre }}</small></div></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vacio">Ninguna de tus plantas es sensible a esta plaga.</p>
+    {% endif %}
+  </section>
+</div>
+
+{% if d.observaciones %}
+<section class="separada">
+  <h2>Registrada en tu diario</h2>
+  <div class="rejilla-observaciones">{% for o in d.observaciones %}{{ observacion(o) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}
